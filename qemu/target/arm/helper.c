@@ -2456,8 +2456,16 @@ static void gt_recalc_timer(ARMCPU *cpu, int timeridx)
             /* Next transition is when count rolls back over to zero */
             nexttick = UINT64_MAX;
         } else {
-            /* Next transition is when we hit cval */
-            nexttick = gt->cval + offset;
+            /* Next transition is when we hit cval. Avoid unsigned 64-bit
+             * wrap-around when cval + offset overflows UINT64_MAX (e.g.
+             * CNTVOFF_EL2 > 0 with CNTV_CVAL_EL0 == UINT64_MAX).
+             */
+            uint64_t remaining = gt->cval - (count - offset);
+            if (remaining > UINT64_MAX - count) {
+                nexttick = UINT64_MAX;
+            } else {
+                nexttick = count + remaining;
+            }
         }
         /* Note that the desired next expiry time might be beyond the
          * signed-64-bit range of a QEMUTimer -- in this case we just
