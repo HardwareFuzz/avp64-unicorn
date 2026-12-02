@@ -504,8 +504,7 @@ void cpu_exec_step_atomic(struct uc_struct *uc, CPUState *cpu)
     uint32_t flags;
     uint32_t cflags = 1;
     uint32_t cf_mask = cflags & CF_HASH_MASK;
-
-    assert(0 && "unexpected call to cpu_exec_step_atomic"); // SNPS added
+    volatile bool parallel = uc->parallel_cpus;
 
     cpu_get_tb_cpu_state(env, &pc, &cs_base, &flags);
 
@@ -522,8 +521,9 @@ void cpu_exec_step_atomic(struct uc_struct *uc, CPUState *cpu)
 
         uc->parallel_cpus = false;
         /* execute the generated code */
-        cpu_tb_exec(cpu, tb);
-        uc->parallel_cpus = true;
+        if (tb != NULL) {
+            cpu_tb_exec(cpu, tb);
+        }
     } else {
         /* We may have exited due to another problem here, so we need
          * to reset any tb_locks we may have taken but didn't release.
@@ -537,6 +537,7 @@ void cpu_exec_step_atomic(struct uc_struct *uc, CPUState *cpu)
         // Unicorn: commented out
         //tb_lock_reset();
     }
+    uc->parallel_cpus = parallel;
 }
 
 /* main execution loop */
@@ -557,7 +558,6 @@ int cpu_exec(struct uc_struct *uc, CPUState *cpu)
     if (cc->tcg_ops.cpu_exec_enter) {
         cc->tcg_ops.cpu_exec_enter(cpu);
     }
-    cpu->exception_index = -1;
     env->invalid_error = UC_ERR_OK;
 
     qatomic_set(&cpu->tcg_exit_req, 0); // SNPS added

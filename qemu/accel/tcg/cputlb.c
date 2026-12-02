@@ -1065,7 +1065,6 @@ static void *atomic_mmu_lookup(CPUArchState *env, target_ulong addr,
     return (void *)((uintptr_t)addr + tlbe->addend);
 
  stop_the_world:
-    assert(0 && "unexpected goto stop_the_world"); // SNPS added
     cpu_loop_exit_atomic(env_cpu(env), retaddr);
 }
 

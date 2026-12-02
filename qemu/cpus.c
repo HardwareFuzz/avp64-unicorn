@@ -156,6 +156,7 @@ static bool tcg_exec_all(struct uc_struct* uc)
     cpu->insn_limit = uc->emu_count;
 
     cpu->is_idle = false;
+    cpu->exception_index = -1;
 
     qatomic_set(&cpu->exit_request, 0);
     while (!uc->cpu->exit_request) {
