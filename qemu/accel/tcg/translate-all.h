@@ -20,7 +20,7 @@
 #define TRANSLATE_ALL_H
 
 /* translate-all.c */
-void tb_check_watchpoint(CPUState *cpu);
+void tb_check_watchpoint(CPUState *cpu, uintptr_t retaddr);
 void tb_invalidate_phys_page_fast(struct uc_struct* uc, tb_page_addr_t start, int len);
 void tb_invalidate_phys_page_range(struct uc_struct *uc, tb_page_addr_t start, tb_page_addr_t end,
                                    int is_cpu_write_access);

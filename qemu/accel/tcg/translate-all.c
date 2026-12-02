@@ -1842,16 +1842,18 @@ void tb_invalidate_phys_addr(AddressSpace *as, hwaddr addr)
 #endif /* !defined(CONFIG_USER_ONLY) */
 
 /* Called with tb_lock held.  */
-void tb_check_watchpoint(CPUState *cpu)
+void tb_check_watchpoint(CPUState *cpu, uintptr_t retaddr)
 {
     TranslationBlock *tb;
     CPUArchState *env = cpu->env_ptr;
 
-    tb = tb_find_pc(env->uc, cpu->mem_io_pc);
+    tb = tb_find_pc(env->uc, retaddr);
     if (tb) {
         /* We can use retranslation to find the PC.  */
-        cpu_restore_state_from_tb(cpu, tb, cpu->mem_io_pc, true);
-        tb_phys_invalidate(cpu->uc, tb, -1);
+        cpu_restore_state_from_tb(cpu, tb, retaddr, true);
+        if (!(tb_cflags(tb) & CF_INVALID)) {
+            tb_phys_invalidate(cpu->uc, tb, -1);
+        }
     } else {
         /* The exception probably happened in a helper.  The CPU state should
            have been saved before calling it. Fetch the PC from there.  */
@@ -1861,11 +1863,10 @@ void tb_check_watchpoint(CPUState *cpu)
 
         cpu_get_tb_cpu_state(env, &pc, &cs_base, &flags);
         addr = get_page_addr_code(env, pc);
-        tb_invalidate_phys_range(cpu->uc, addr, addr + 1);
+        if (addr != -1) {
+            tb_invalidate_phys_range(cpu->uc, addr, addr + 1);
+        }
     }
-
-    cpu_restore_state_from_tb(cpu, tb, cpu->mem_io_pc, true);
-    tb_phys_invalidate(cpu->uc, tb, -1);
 }
 
 #ifndef CONFIG_USER_ONLY
