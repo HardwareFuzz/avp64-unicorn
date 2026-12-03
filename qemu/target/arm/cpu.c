@@ -1129,9 +1129,16 @@ static int arm_cpu_realizefn(struct uc_struct *uc, DeviceState *dev, Error **err
     }
     cpu_address_space_init(cs, ARMASIdx_NS, "cpu-memory", cs->memory);
 
+    const char *core_count_cfg = uc_get_config(uc, "core_count");
+    if (core_count_cfg != NULL) {
+        long parsed = strtol(core_count_cfg, NULL, 10);
+        if (parsed > 0 && parsed <= INT32_MAX) {
+            cpu->core_count = (int32_t)parsed;
+        }
+    }
     /* No core_count specified, default to smp_cpus. */
-    if (cpu->core_count == -1) {
-        cpu->core_count = smp_cpus;
+    if (cpu->core_count <= 0) {
+        cpu->core_count = smp_cpus > 0 ? smp_cpus : 1;
     }
 #endif
 
@@ -1762,11 +1769,14 @@ static void cortex_a9_initfn(struct uc_struct *uc, Object *obj, void *opaque)
 #ifndef CONFIG_USER_ONLY
 static uint64_t a15_l2ctlr_read(CPUARMState *env, const ARMCPRegInfo *ri)
 {
+    ARMCPU *cpu = env_archcpu(env);
+    uint64_t ncores = cpu->core_count > 0 ? (uint64_t)cpu->core_count : 1;
+
     /*
      * Linux wants the number of processors from here.
      * Might as well set the interrupt-controller bit too.
      */
-    return ((smp_cpus - 1) << 24) | (1 << 23);
+    return (MIN(ncores - 1, 3) << 24) | (1u << 23);
 }
 #endif
 

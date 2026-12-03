@@ -29,9 +29,10 @@
 static uint64_t a57_a53_l2ctlr_read(CPUARMState *env, const ARMCPRegInfo *ri)
 {
     ARMCPU *cpu = env_archcpu(env);
+    uint64_t ncores = cpu->core_count > 0 ? (uint64_t)cpu->core_count : 1;
 
     /* Number of cores is in [25:24]; otherwise we RAZ */
-    return (cpu->core_count - 1) << 24;
+    return MIN(ncores - 1, 3) << 24;
 }
 #endif
 
