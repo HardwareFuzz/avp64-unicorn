@@ -614,8 +614,23 @@ static void tlbimva_hyp_is_write(CPUARMState *env, const ARMCPRegInfo *ri,
 #define icache_debug(...)
 #endif
 
+static void icache_flush_is_write(CPUARMState *env, const ARMCPRegInfo *ri,
+                                  uint64_t value) {
+    CPUState *cs = env_cpu(env);
+    icache_debug("[%08lx] flush icache IS\n", (unsigned long)env->pc);
+    if (cs->uc->tb_cluster_flush) {
+        cs->uc->tb_cluster_flush(cs);
+    } else {
+        tb_flush(cs);
+    }
+}
+
 static void icache_flush_write(CPUARMState *env, const ARMCPRegInfo *ri,
                                uint64_t value) {
+    if (tlb_force_broadcast(env)) {
+        icache_flush_is_write(env, ri, value);
+        return;
+    }
     icache_debug("[%08lx] flush icache\n", (unsigned long)env->pc);
     tb_flush(env_cpu(env));
 }
@@ -4667,19 +4682,22 @@ static const ARMCPRegInfo v8_cp_reginfo[] = {
     { .name = "CURRENTEL", .state = ARM_CP_STATE_AA64,
       .opc0 = 3, .opc1 = 0, .opc2 = 2, .crn = 4, .crm = 2,
       .access = PL1_R, .type = ARM_CP_CURRENTEL },
-    /* Cache ops: all NOPs since we don't emulate caches */
+    /* Instruction cache maintenance ops must invalidate TCG TBs (locally or cluster-wide for IS). */
     { .name = "IC_IALLUIS", .state = ARM_CP_STATE_AA64,
       .opc0 = 1, .opc1 = 0, .crn = 7, .crm = 1, .opc2 = 0,
-      .access = PL1_W, .type = ARM_CP_NOP,
-      .accessfn = aa64_cacheop_pou_access },
+      .access = PL1_W, .type = ARM_CP_NO_RAW,
+      .accessfn = aa64_cacheop_pou_access,
+      .writefn = icache_flush_is_write },
     { .name = "IC_IALLU", .state = ARM_CP_STATE_AA64,
       .opc0 = 1, .opc1 = 0, .crn = 7, .crm = 5, .opc2 = 0,
-      .access = PL1_W, .type = ARM_CP_NOP,
-      .accessfn = aa64_cacheop_pou_access },
+      .access = PL1_W, .type = ARM_CP_NO_RAW,
+      .accessfn = aa64_cacheop_pou_access,
+      .writefn = icache_flush_write },
     { .name = "IC_IVAU", .state = ARM_CP_STATE_AA64,
       .opc0 = 1, .opc1 = 3, .crn = 7, .crm = 5, .opc2 = 1,
-      .access = PL0_W, .type = ARM_CP_NOP,
-      .accessfn = aa64_cacheop_pou_access },
+      .access = PL0_W, .type = ARM_CP_NO_RAW,
+      .accessfn = aa64_cacheop_pou_access,
+      .writefn = icache_flush_is_write },
     { .name = "DC_IVAC", .state = ARM_CP_STATE_AA64,
       .opc0 = 1, .opc1 = 0, .crn = 7, .crm = 6, .opc2 = 1,
       .access = PL1_W, .accessfn = aa64_cacheop_poc_access,
@@ -4866,13 +4884,16 @@ static const ARMCPRegInfo v8_cp_reginfo[] = {
       .type = ARM_CP_NOP, .access = PL2_W },
     /* 32 bit cache operations */
     { .name = "ICIALLUIS", .cp = 15, .opc1 = 0, .crn = 7, .crm = 1, .opc2 = 0,
-      .type = ARM_CP_NOP, .access = PL1_W, .accessfn = aa64_cacheop_pou_access },
+      .type = ARM_CP_NO_RAW, .access = PL1_W, .accessfn = aa64_cacheop_pou_access,
+      .writefn = icache_flush_is_write },
     { .name = "BPIALLUIS", .cp = 15, .opc1 = 0, .crn = 7, .crm = 1, .opc2 = 6,
       .type = ARM_CP_NOP, .access = PL1_W },
     { .name = "ICIALLU", .cp = 15, .opc1 = 0, .crn = 7, .crm = 5, .opc2 = 0,
-      .type = ARM_CP_NOP, .access = PL1_W, .accessfn = aa64_cacheop_pou_access },
+      .type = ARM_CP_NO_RAW, .access = PL1_W, .accessfn = aa64_cacheop_pou_access,
+      .writefn = icache_flush_write },
     { .name = "ICIMVAU", .cp = 15, .opc1 = 0, .crn = 7, .crm = 5, .opc2 = 1,
-      .type = ARM_CP_NOP, .access = PL1_W, .accessfn = aa64_cacheop_pou_access },
+      .type = ARM_CP_NO_RAW, .access = PL1_W, .accessfn = aa64_cacheop_pou_access,
+      .writefn = icache_flush_is_write },
     { .name = "BPIALL", .cp = 15, .opc1 = 0, .crn = 7, .crm = 5, .opc2 = 6,
       .type = ARM_CP_NOP, .access = PL1_W },
     { .name = "BPIMVA", .cp = 15, .opc1 = 0, .crn = 7, .crm = 5, .opc2 = 7,

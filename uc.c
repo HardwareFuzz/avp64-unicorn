@@ -66,6 +66,15 @@ static void helper_tlb_cluster_flush_page_mmuidx(CPUState* cpu, uint64_t addr, u
     }
 }
 
+static void helper_tb_cluster_flush(CPUState* cpu) {
+    uc_engine *uc = cpu->uc;
+    if (!uc->uc_tb_cluster_flush) {
+        uc_tb_flush(uc);
+    } else {
+        uc->uc_tb_cluster_flush(uc->uc_tb_cluster_opaque);
+    }
+}
+
 static void free_table(gpointer key, gpointer value, gpointer data)
 {
     TypeInfo *ti = (TypeInfo*) value;
@@ -345,6 +354,10 @@ uc_err uc_open(const char* model, void *cfg_opaque, uc_get_config_t cfg_func,
         uc->tlb_cluster_flush_page = helper_tlb_cluster_flush_page; // SNPS added
         uc->tlb_cluster_flush_mmuidx = helper_tlb_cluster_flush_mmuidx; // SNPS added
         uc->tlb_cluster_flush_page_mmuidx = helper_tlb_cluster_flush_page_mmuidx; // SNPS added
+
+        uc->uc_tb_cluster_flush = NULL;
+        uc->uc_tb_cluster_opaque = NULL;
+        uc->tb_cluster_flush = helper_tb_cluster_flush;
 
         uc->uc_breakpoint_func = NULL; // SNPS added
         uc->uc_breakpoint_opaque = NULL; // SNPS added
@@ -1689,6 +1702,13 @@ uc_err uc_register_tlb_cluster(uc_engine *uc, void *opaque,
     uc->uc_tlb_cluster_flush_mmuidx = tlb_cluster_flush_mmuidx_fn;
     uc->uc_tlb_cluster_flush_page_mmuidx = tlb_cluster_flush_page_mmuidx_fn;
     uc->uc_tlb_cluster_opaque = opaque;
+    return UC_ERR_OK;
+}
+
+uc_err uc_register_tb_cluster(uc_engine *uc, void *opaque,
+    uc_tb_cluster_flush_t              tb_cluster_flush_fn) {
+    uc->uc_tb_cluster_flush = tb_cluster_flush_fn;
+    uc->uc_tb_cluster_opaque = opaque;
     return UC_ERR_OK;
 }
 

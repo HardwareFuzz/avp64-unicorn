@@ -390,6 +390,7 @@ typedef void (*uc_tlb_cluster_flush_page_t)(void* opaque, uint64_t addr);
 typedef void (*uc_tlb_cluster_flush_mmuidx_t)(void* opaque, uint16_t idxmap);
 typedef void (*uc_tlb_cluster_flush_page_mmuidx_t)(void* opaque, uint64_t addr,
                                                    uint16_t idxmap);
+typedef void (*uc_tb_cluster_flush_t)(void* opaque);
 
 typedef void (*uc_breakpoint_hit_t)(void* opaque, uint64_t addr);
 typedef void (*uc_watchpoint_hit_t)(void* opaque, uint64_t addr, uint64_t size,
@@ -858,6 +859,10 @@ uc_err uc_register_tlb_cluster(uc_engine *uc, void *opaque,
         uc_tlb_cluster_flush_page_t        tlb_cluster_flush_page_fn,
         uc_tlb_cluster_flush_mmuidx_t      tlb_cluster_flush_mmuidx_fn,
         uc_tlb_cluster_flush_page_mmuidx_t tlb_cluster_flush_page_mmuidx_fn);
+
+UNICORN_EXPORT
+uc_err uc_register_tb_cluster(uc_engine *uc, void *opaque,
+        uc_tb_cluster_flush_t              tb_cluster_flush_fn);
 
 UNICORN_EXPORT // SNPS added
 uc_err uc_breakpoint_insert(uc_engine *uc, uint64_t addr);

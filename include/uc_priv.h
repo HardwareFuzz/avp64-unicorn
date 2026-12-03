@@ -76,6 +76,7 @@ typedef void (*tlb_cluster_flush_t)(CPUState*); // SNPS added
 typedef void (*tlb_cluster_flush_page_t)(CPUState*, uint64_t); // SNPS added
 typedef void (*tlb_cluster_flush_mmuidx_t)(CPUState*, uint16_t); // SNPS added
 typedef void (*tlb_cluster_flush_page_mmuidx_t)(CPUState*, uint64_t, uint16_t); // SNPS added
+typedef void (*tb_cluster_flush_t)(CPUState*);
 
 typedef int  (*cpu_breakpoint_insert_t)(CPUState*, vaddr, int, CPUBreakpoint**); // SNPS added
 typedef int  (*cpu_breakpoint_remove_t)(CPUState*, vaddr, int); // SNPS added
@@ -384,6 +385,10 @@ struct uc_struct {
     int qemu_dcache_linesize;
 
     uc_mmio_region_t *mmios; // SNPS added
+
+    tb_cluster_flush_t    tb_cluster_flush;
+    uc_tb_cluster_flush_t uc_tb_cluster_flush;
+    void*                 uc_tb_cluster_opaque;
 };
 
 // Metadata stub for the variable-size cpu context used with uc_context_*()
